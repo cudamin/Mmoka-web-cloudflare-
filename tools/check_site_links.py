@@ -18,7 +18,8 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-HOSTS = {"github.com", "apps.microsoft.com", "t.me", "qm.qq.com"}
+# The site's own host appears in canonical / og:url / og:image metadata.
+HOSTS = {"github.com", "apps.microsoft.com", "t.me", "qm.qq.com", "yuanshenqidon.dpdns.org"}
 PRIVATE_QUERY_KEYS = {"key", "api_key", "apikey", "token", "access_token", "auth", "authorization", "password", "secret", "signature"}
 RELEASE_URL = "https://github.com/cudamin/Momoka/releases"
 LATEST_URL = RELEASE_URL + "/latest"  # Auxiliary redirect only; not proof of a stable release.

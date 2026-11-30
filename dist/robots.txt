@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yuanshenqidon.dpdns.org/sitemap.xml

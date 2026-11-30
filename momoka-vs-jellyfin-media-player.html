@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Momoka 与 Jellyfin Media Player 怎么选：平台、服务器与播放对比</title>
+    <meta name="description" content="两者都走 mpv 路线，但定位不同。对比 Momoka 与 Jellyfin Media Player 的平台、服务器支持、界面、字幕、附加功能和适用场景。">
+    <meta name="theme-color" content="#060a07">
+    <link rel="canonical" href="https://yuanshenqidon.dpdns.org/momoka-vs-jellyfin-media-player.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Momoka 与 Jellyfin Media Player 怎么选">
+    <meta property="og:description" content="一个偏官方跨平台，一个偏 Windows 原生和多服务器。对比平台、服务器、播放、字幕与附加功能。">
+    <meta property="og:url" content="https://yuanshenqidon.dpdns.org/momoka-vs-jellyfin-media-player.html">
+    <meta property="og:image" content="https://yuanshenqidon.dpdns.org/assets/hero.webp">
+    <meta property="og:locale" content="zh_CN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Momoka 与 Jellyfin Media Player 怎么选">
+    <meta name="twitter:description" content="一个偏官方跨平台，一个偏 Windows 原生和多服务器。对比平台、服务器、播放、字幕与附加功能。">
+    <link rel="icon" type="image/png" href="assets/app-icon.png">
+    <link rel="apple-touch-icon" href="assets/app-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        document.documentElement.classList.add('js');
+        window.setTimeout(function () {
+            if (!window.__momokaReady) document.documentElement.classList.remove('js');
+        }, 2500);
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "Momoka 与 Jellyfin Media Player 怎么选",
+        "description": "两者都走 mpv 路线，但定位不同。对比 Momoka 与 Jellyfin Media Player 的平台、服务器支持、界面、字幕、附加功能和适用场景。",
+        "datePublished": "2026-11-30",
+        "dateModified": "2026-11-30",
+        "inLanguage": "zh-CN",
+        "author": { "@type": "Organization", "name": "Momoka contributors" },
+        "publisher": {
+            "@type": "Organization",
+            "name": "Momoka contributors",
+            "logo": { "@type": "ImageObject", "url": "https://yuanshenqidon.dpdns.org/assets/app-icon.png" }
+        },
+        "mainEntityOfPage": "https://yuanshenqidon.dpdns.org/momoka-vs-jellyfin-media-player.html",
+        "image": "https://yuanshenqidon.dpdns.org/assets/hero.webp"
+    }
+    </script>
+</head>
+<body data-theme="forest">
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="site-header">
+        <div class="nav-shell">
+            <a class="brand" href="index.html" aria-label="Momoka 首页">
+                <img src="assets/app-icon.png" alt="" width="34" height="34">
+                <span class="brand-text">
+                    <strong>Momoka</strong>
+                    <small>媒体库客户端</small>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="主导航">
+                <a href="index.html#player">播放</a>
+                <a href="index.html#library">媒体库</a>
+                <a href="index.html#interface">界面</a>
+                <a href="index.html#servers">兼容性</a>
+                <a href="index.html#download">下载</a>
+            </nav>
+            <a class="button button-small button-primary" href="index.html#download">获取 Momoka</a>
+        </div>
+    </header>
+
+    <main id="main" class="guide-main">
+        <div class="wrap guide-shell">
+            <article>
+                <p class="eyebrow">指南 · 对比</p>
+                <h1 class="guide-title">Momoka 与 Jellyfin Media Player 怎么选</h1>
+                <p class="guide-lede">两者都能直连 Jellyfin，也都走 mpv 这条路，但定位不同：Jellyfin Media Player 是 Jellyfin 官方客户端，Momoka 是 Windows 原生的多服务器客户端。这不是「谁更好」，而是「谁更适合你的服务器和使用习惯」。</p>
+                <p class="guide-meta">更新于 2026-11-30 · Momoka contributors</p>
+
+                <nav class="guide-toc" aria-label="本文目录">
+                    <p>本文目录</p>
+                    <ol>
+                        <li><a href="#verdict">一句话结论</a></li>
+                        <li><a href="#table">对比表</a></li>
+                        <li><a href="#playback">播放与直连</a></li>
+                        <li><a href="#servers">服务器与账号</a></li>
+                        <li><a href="#extras">界面与附加功能</a></li>
+                        <li><a href="#risk">官方性、更新与风险</a></li>
+                        <li><a href="#switch">迁移与共存</a></li>
+                    </ol>
+                </nav>
+
+                <div class="guide-body">
+                    <h2 id="verdict">一句话结论</h2>
+                    <ul>
+                        <li><strong>只连 Jellyfin，并且需要 Windows、macOS、Linux 三平台：</strong>优先 Jellyfin Media Player。它是官方客户端，定位清晰。</li>
+                        <li><strong>只在 Windows 用，同时有 Emby、Jellyfin 或飞牛：</strong>Momoka 更省事，一个界面聚合多个服务器和账号。</li>
+                        <li><strong>想要原生桌面界面、着色器、弹幕、音乐库或 MoviePilot：</strong>这些是 Momoka 的额外功能，Jellyfin Media Player 以播放为主。</li>
+                        <li><strong>拿不准：</strong>两个都免费，可以都装，用同一个 Jellyfin 账号对比直连、字幕和画面。</li>
+                    </ul>
+
+                    <h2 id="table">对比表</h2>
+                    <table class="guide-table guide-table-compare">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>Jellyfin Media Player</th>
+                                <th>Momoka</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>定位</td>
+                                <td>Jellyfin 官方桌面客户端</td>
+                                <td>Windows 第三方多服务器客户端</td>
+                            </tr>
+                            <tr>
+                                <td>平台</td>
+                                <td>Windows / macOS / Linux</td>
+                                <td>Windows 10 1809+，仅 x64</td>
+                            </tr>
+                            <tr>
+                                <td>服务器</td>
+                                <td>Jellyfin</td>
+                                <td>Emby、Jellyfin、飞牛影视、Plex（实验性）</td>
+                            </tr>
+                            <tr>
+                                <td>播放</td>
+                                <td>libmpv</td>
+                                <td>内置 libmpv；集成窗口、独占窗口或外部 mpv</td>
+                            </tr>
+                            <tr>
+                                <td>界面</td>
+                                <td>桌面播放器，跟随 Jellyfin 生态</td>
+                                <td>WinUI 3，五套深色主题，海报墙与详情页</td>
+                            </tr>
+                            <tr>
+                                <td>字幕</td>
+                                <td>轨道选择与字幕样式设置，以版本为准</td>
+                                <td>语言优先级、双语与特效偏好、字体/字号/颜色/描边，可选实时翻译</td>
+                            </tr>
+                            <tr>
+                                <td>附加</td>
+                                <td>以 Jellyfin 桌面播放为主</td>
+                                <td>着色器、补帧、弹幕、音乐库、MoviePilot、章节制作</td>
+                            </tr>
+                            <tr>
+                                <td>获取</td>
+                                <td>GitHub Releases、Flathub</td>
+                                <td>Microsoft Store、GitHub Releases</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h2 id="playback">播放与直连</h2>
+                    <p>两者都用 libmpv 作为播放内核，所以「能不能直连」主要取决于片源编码、客户端解码设置和服务器是否被字幕或音轨触发转码，而不是界面本身。实际体验的差异更多来自默认设置、字幕渲染和窗口模式。</p>
+                    <ul>
+                        <li>Jellyfin Media Player 的默认行为贴近 Jellyfin 官方预期，适合不想调太多参数的人。</li>
+                        <li>Momoka 把集成窗口、独占窗口和外部 mpv 做成三种路径；独占模式可以加载自定义 <code>mpv.conf</code>，集成模式该项只读。</li>
+                        <li>两者都建议先用一部 HEVC/HDR 片源试直连，再看服务器面板有没有转码。</li>
+                    </ul>
+
+                    <h2 id="servers">服务器与账号</h2>
+                    <p>Jellyfin Media Player 面向 Jellyfin；Momoka 把 Emby、Jellyfin、飞牛影视和实验性的 Plex 放进同一个客户端，并支持多账号聚合。这个差异在「家里有一台 Emby、一台 Jellyfin，或者同时有多个账号」时最明显。</p>
+                    <p>如果你只有一个 Jellyfin 服务器，单服务器客户端更简单；如果你经常在几个库之间切换，聚合浏览能省掉反复退出登录。</p>
+
+                    <h2 id="extras">界面与附加功能</h2>
+                    <p>Jellyfin Media Player 的重点是播放，界面跟随 Jellyfin 生态；Momoka 用 WinUI 3 重做了一套桌面界面，并在播放之外加入音乐库、着色器预设、补帧、弹幕和 MoviePilot 订阅整理。功能多不等于每项都适合你，按实际使用频率取舍。</p>
+                    <ul>
+                        <li>只要看视频、不要额外功能：Jellyfin Media Player 更轻。</li>
+                        <li>想要海报墙、主题、字幕样式和播放器内工具：Momoka 更完整。</li>
+                        <li>需要弹幕或 MoviePilot：目前只有 Momoka 这一侧提供集成。</li>
+                    </ul>
+
+                    <h2 id="risk">官方性、更新与风险</h2>
+                    <p>Jellyfin Media Player 由 Jellyfin 项目维护，更新跟随 Jellyfin 发布；Momoka 是独立第三方项目，按自己的版本节奏发布。两者都开源，但第三方客户端需要你自己确认发布来源、权限和兼容范围。</p>
+                    <ul>
+                        <li>从官方仓库或商店安装，不要用来路不明的二次打包。</li>
+                        <li>看发布说明里的已验证服务端版本；Momoka 对 Jellyfin 10.10.7 和飞牛 0.9.8 / 服务 0.8.43 做过登录恢复、媒体库读取、原画播放和续播验证，管理写入尚未验证。</li>
+                        <li>Plex 在 Momoka 中仍是实验性支持，连接真实服务器前先看支持说明。</li>
+                    </ul>
+
+                    <h2 id="switch">迁移与共存</h2>
+                    <p>观看进度保存在服务器上，换客户端不会丢续播点；客户端本地的字幕样式、主题和播放偏好需要重新设置。两个客户端可以同时安装，用同一个账号对比，不需要卸载其中一个。</p>
+                    <ol>
+                        <li>先在 Jellyfin Media Player 里播几分钟，记下直连/转码状态和字幕效果。</li>
+                        <li>用 Momoka 打开同一集，比较首帧、字幕、HDR 和续播点。</li>
+                        <li>保留更顺手的那个；另一个留作备用，服务器升级后也方便对照。</li>
+                    </ol>
+                </div>
+
+                <aside class="guide-cta">
+                    <h2>在 Windows 上同时有多个服务器？</h2>
+                    <p>Momoka 支持 Emby、Jellyfin、飞牛影视和多账号聚合，内置 mpv，附带字幕、着色器和 MoviePilot。商店版由商店签名和更新。</p>
+                    <div class="hero-actions">
+                        <a class="button button-primary" href="https://apps.microsoft.com/detail/9NQJL7K0H8X0?hl=zh-CN&gl=CN" target="_blank" rel="noopener noreferrer">查看 Microsoft Store</a>
+                        <a class="button button-ghost" href="https://github.com/cudamin/Momoka/releases" target="_blank" rel="noopener noreferrer">GitHub 下载</a>
+                    </div>
+                </aside>
+
+                <nav class="guide-next" aria-label="相关指南">
+                    <p>相关指南</p>
+                    <a href="emby-windows-client.html">Emby Windows 客户端怎么选</a>
+                    <a href="jellyfin-subtitles.html">Jellyfin 字幕怎么设置</a>
+                </nav>
+            </article>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <a class="brand" href="index.html" aria-label="Momoka 首页">
+                        <img src="assets/app-icon.png" alt="" width="32" height="32">
+                        <span class="brand-text">
+                            <strong>Momoka</strong>
+                            <small>媒体库客户端</small>
+                        </span>
+                    </a>
+                    <p>集中浏览自己的片库，按偏好播放。</p>
+                </div>
+                <nav class="footer-links" aria-label="项目链接">
+                    <div>
+                        <p class="footer-title">项目</p>
+                        <a href="https://github.com/cudamin/Momoka" target="_blank" rel="noopener noreferrer">GitHub</a>
+                        <a href="https://github.com/cudamin/Momoka/releases" target="_blank" rel="noopener noreferrer">客户端下载</a>
+                        <a href="https://github.com/cudamin/Momoka/blob/master/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私政策</a>
+                        <a href="https://github.com/cudamin/Momoka/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0-or-later 许可证</a>
+                    </div>
+                    <div>
+                        <p class="footer-title">社区</p>
+                        <a href="https://t.me/Ebizuka_Tomo" target="_blank" rel="noopener noreferrer">Telegram 频道</a>
+                        <a href="https://qm.qq.com/q/vXph3vMyFW" target="_blank" rel="noopener noreferrer">QQ 交流群</a>
+                        <a href="https://github.com/cudamin/Momoka/blob/master/README.md" target="_blank" rel="noopener noreferrer">使用说明</a>
+                    </div>
+                    <div>
+                        <p class="footer-title">指南</p>
+                        <a href="emby-windows-client.html">Emby 客户端怎么选</a>
+                        <a href="jellyfin-subtitles.html">Jellyfin 字幕设置</a>
+                        <a href="momoka-vs-jellyfin-media-player.html">与 Jellyfin Media Player 对比</a>
+                        <a href="index.html#download">下载 Momoka</a>
+                    </div>
+                </nav>
+            </div>
+            <p class="disclaimer">Momoka 是独立第三方客户端，不提供、不托管、不索引任何媒体内容，与所列服务和品牌无隶属、授权、赞助或背书关系。请仅使用拥有合法权利或已获授权的内容。</p>
+            <div class="footer-bottom">
+                <p>© 2026 Momoka contributors · GPL-3.0-or-later</p>
+                <a href="#main">回到顶部 ↑</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>

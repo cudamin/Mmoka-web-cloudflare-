@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jellyfin 字幕怎么设置：语言、双语、字体与图片字幕</title>
+    <meta name="description" content="Jellyfin 字幕设置分服务端、媒体轨道和客户端三层。说明语言优先级、强制字幕、双语、ASS 特效、PGS 图片字幕、字体与同步的常见做法。">
+    <meta name="theme-color" content="#060a07">
+    <link rel="canonical" href="https://yuanshenqidon.dpdns.org/jellyfin-subtitles.html">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Jellyfin 字幕怎么设置">
+    <meta property="og:description" content="语言优先级、双语、ASS 特效、PGS 图片字幕、字体与同步：把 Jellyfin 字幕的三层设置一次讲清。">
+    <meta property="og:url" content="https://yuanshenqidon.dpdns.org/jellyfin-subtitles.html">
+    <meta property="og:image" content="https://yuanshenqidon.dpdns.org/assets/hero.webp">
+    <meta property="og:locale" content="zh_CN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Jellyfin 字幕怎么设置">
+    <meta name="twitter:description" content="语言优先级、双语、ASS 特效、PGS 图片字幕、字体与同步：把 Jellyfin 字幕的三层设置一次讲清。">
+    <link rel="icon" type="image/png" href="assets/app-icon.png">
+    <link rel="apple-touch-icon" href="assets/app-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        document.documentElement.classList.add('js');
+        window.setTimeout(function () {
+            if (!window.__momokaReady) document.documentElement.classList.remove('js');
+        }, 2500);
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "Jellyfin 字幕怎么设置",
+        "description": "Jellyfin 字幕设置分服务端、媒体轨道和客户端三层。说明语言优先级、强制字幕、双语、ASS 特效、PGS 图片字幕、字体与同步的常见做法。",
+        "datePublished": "2026-11-30",
+        "dateModified": "2026-11-30",
+        "inLanguage": "zh-CN",
+        "author": { "@type": "Organization", "name": "Momoka contributors" },
+        "publisher": {
+            "@type": "Organization",
+            "name": "Momoka contributors",
+            "logo": { "@type": "ImageObject", "url": "https://yuanshenqidon.dpdns.org/assets/app-icon.png" }
+        },
+        "mainEntityOfPage": "https://yuanshenqidon.dpdns.org/jellyfin-subtitles.html",
+        "image": "https://yuanshenqidon.dpdns.org/assets/hero.webp"
+    }
+    </script>
+</head>
+<body data-theme="forest">
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
+    <header class="site-header">
+        <div class="nav-shell">
+            <a class="brand" href="index.html" aria-label="Momoka 首页">
+                <img src="assets/app-icon.png" alt="" width="34" height="34">
+                <span class="brand-text">
+                    <strong>Momoka</strong>
+                    <small>媒体库客户端</small>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="主导航">
+                <a href="index.html#player">播放</a>
+                <a href="index.html#library">媒体库</a>
+                <a href="index.html#interface">界面</a>
+                <a href="index.html#servers">兼容性</a>
+                <a href="index.html#download">下载</a>
+            </nav>
+            <a class="button button-small button-primary" href="index.html#download">获取 Momoka</a>
+        </div>
+    </header>
+
+    <main id="main" class="guide-main">
+        <div class="wrap guide-shell">
+            <article>
+                <p class="eyebrow">指南 · Jellyfin</p>
+                <h1 class="guide-title">Jellyfin 字幕怎么设置</h1>
+                <p class="guide-lede">Jellyfin 的字幕行为由服务端设置、媒体文件里的字幕轨和客户端渲染共同决定。先分清这三层，再调语言和样式，才不会出现「设置了但没生效」。</p>
+                <p class="guide-meta">更新于 2026-11-30 · Momoka contributors</p>
+
+                <nav class="guide-toc" aria-label="本文目录">
+                    <p>本文目录</p>
+                    <ol>
+                        <li><a href="#layers">先分清三层设置</a></li>
+                        <li><a href="#language">语言优先级与字幕模式</a></li>
+                        <li><a href="#bilingual">双语字幕</a></li>
+                        <li><a href="#image">图片字幕与烧录</a></li>
+                        <li><a href="#style">字体与样式</a></li>
+                        <li><a href="#sync">字幕不同步怎么办</a></li>
+                        <li><a href="#checklist">排查清单</a></li>
+                    </ol>
+                </nav>
+
+                <div class="guide-body">
+                    <h2 id="layers">先分清三层设置</h2>
+                    <ol>
+                        <li><strong>服务端用户设置。</strong> Jellyfin 账号里有字幕语言偏好、字幕模式和是否允许烧录等选项。它决定「默认想给你哪条字幕」，但不等于客户端一定会显示。</li>
+                        <li><strong>媒体文件里的字幕轨。</strong> 内封或外挂字幕都带语言标签，有些还带「强制」标记。标签写错，服务端和客户端就会选错。</li>
+                        <li><strong>客户端渲染。</strong> 最终由播放器决定选哪条轨、用什么字体、能不能同时显示两条、以及要不要让服务器烧录。</li>
+                    </ol>
+
+                    <h2 id="language">语言优先级与字幕模式</h2>
+                    <p>Jellyfin 的字幕模式通常有「始终显示」「智能」「仅强制」「关闭」几类，不同版本的中文名称可能略有差异。智能模式一般会根据音轨语言和字幕语言标签来判断，所以标签准确比反复改设置更有用。</p>
+                    <ul>
+                        <li>给字幕轨写对语言标签，例如中文用 <code>zh</code> 或对应的三字母代码，英文用 <code>en</code>。</li>
+                        <li>「强制」字幕是给外语片段用的，不要把所有中文字幕都标成强制，否则智能模式会误判。</li>
+                        <li>如果一部片有多条中文字幕，优先把常用那条排在前面，并确认它是默认轨。</li>
+                    </ul>
+
+                    <h2 id="bilingual">双语字幕</h2>
+                    <p>双语字幕有两种做法：一条字幕里同时写两种语言，或者两条独立字幕轨同时显示。前者兼容性最好，后者要看客户端是否支持双轨渲染。</p>
+                    <ul>
+                        <li>ASS/SSA 字幕可以用样式和定位把两种语言放在不同位置，但需要字幕本身做好排版。</li>
+                        <li>SRT 是纯文本，双行只是换行，不能分别控制两行样式。</li>
+                        <li>多数客户端一次只渲染一条轨。想要稳定双语，优先找已经合并好的双语字幕文件。</li>
+                    </ul>
+
+                    <h2 id="image">图片字幕与烧录</h2>
+                    <p>PGS、VOBSUB 这类字幕是图片，不是文字。客户端不能改字体、字号或颜色，也不能直接拿来做文本翻译。</p>
+                    <ul>
+                        <li>要改样式或翻译，需要 OCR 转成文本字幕，或者让服务器把字幕烧录进画面。</li>
+                        <li>烧录会触发转码，增加 CPU/GPU 负担，也会让画质经过一次重新编码。</li>
+                        <li>如果只是看片，保留图片字幕通常比烧录更省资源；如果要翻译，优先找外挂文本字幕。</li>
+                    </ul>
+
+                    <h2 id="style">字体与样式</h2>
+                    <p>ASS 字幕通常自带样式和字体声明，客户端覆盖不一定生效；SRT 则完全依赖客户端的字体设置。常见的可读性调整包括字号、颜色、描边和背景透明度。</p>
+                    <ul>
+                        <li>缺字体时系统会回退，字幕可能变宽、变高或错位。装好字幕声明的字体，或者让客户端强制使用本机字体。</li>
+                        <li>描边比阴影更能保证亮背景下的可读性；背景块会挡住画面，慎用。</li>
+                        <li>更换客户端后，字幕样式偏好通常要重新设置，它不跟随服务器账号。</li>
+                    </ul>
+
+                    <h2 id="sync">字幕不同步怎么办</h2>
+                    <p>先判断是整段偏移还是逐渐漂移。整段偏移通常是版本或片头差异；逐渐漂移多半是帧率不同，例如 23.976 和 25 帧。</p>
+                    <ul>
+                        <li>整段偏移：在播放器里调整字幕延迟，或重新下载匹配版本的字幕。</li>
+                        <li>逐渐漂移：用 ffsubsync、alass 这类工具按音频或视频重新对齐；处理前保留原文件。</li>
+                        <li>自动同步不是万能的，音乐、嘈杂环境或多版本剪辑都可能失败，结果要自己抽查。</li>
+                    </ul>
+
+                    <h2 id="checklist">排查清单</h2>
+                    <ol>
+                        <li>媒体文件里到底有没有字幕轨？先看详情页的轨道列表。</li>
+                        <li>语言标签和强制标记是否正确？</li>
+                        <li>服务端的字幕模式和客户端的默认轨是否冲突？</li>
+                        <li>播放时服务器有没有转码？烧录字幕会触发转码。</li>
+                        <li>ASS 字幕的字体是否齐全？缺字体先装字体。</li>
+                        <li>换一个客户端试同一条字幕，能快速判断是文件问题还是客户端问题。</li>
+                    </ol>
+
+                    <div class="guide-note">Momoka 的字幕设置包括语言优先级、双语与特效字幕偏好、字体、字号、颜色和描边。实时文字翻译默认关闭，启用后会把字幕原文发送到所选翻译服务，可能产生费用；PGS/VOBSUB 图片字幕不在实时翻译范围内。字幕同步需要自备 ffsubsync 或 alass，Momoka 不安装这些工具。</div>
+                </div>
+
+                <aside class="guide-cta">
+                    <h2>想少调几次字幕？</h2>
+                    <p>Momoka 可以记住语言优先级和字幕样式，内置 mpv 渲染，支持双语与特效字幕偏好。商店版由商店签名和更新。</p>
+                    <div class="hero-actions">
+                        <a class="button button-primary" href="https://apps.microsoft.com/detail/9NQJL7K0H8X0?hl=zh-CN&gl=CN" target="_blank" rel="noopener noreferrer">查看 Microsoft Store</a>
+                        <a class="button button-ghost" href="https://github.com/cudamin/Momoka/releases" target="_blank" rel="noopener noreferrer">GitHub 下载</a>
+                    </div>
+                </aside>
+
+                <nav class="guide-next" aria-label="相关指南">
+                    <p>相关指南</p>
+                    <a href="emby-windows-client.html">Emby Windows 客户端怎么选</a>
+                    <a href="momoka-vs-jellyfin-media-player.html">Momoka 与 Jellyfin Media Player 怎么选</a>
+                </nav>
+            </article>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <a class="brand" href="index.html" aria-label="Momoka 首页">
+                        <img src="assets/app-icon.png" alt="" width="32" height="32">
+                        <span class="brand-text">
+                            <strong>Momoka</strong>
+                            <small>媒体库客户端</small>
+                        </span>
+                    </a>
+                    <p>集中浏览自己的片库，按偏好播放。</p>
+                </div>
+                <nav class="footer-links" aria-label="项目链接">
+                    <div>
+                        <p class="footer-title">项目</p>
+                        <a href="https://github.com/cudamin/Momoka" target="_blank" rel="noopener noreferrer">GitHub</a>
+                        <a href="https://github.com/cudamin/Momoka/releases" target="_blank" rel="noopener noreferrer">客户端下载</a>
+                        <a href="https://github.com/cudamin/Momoka/blob/master/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私政策</a>
+                        <a href="https://github.com/cudamin/Momoka/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0-or-later 许可证</a>
+                    </div>
+                    <div>
+                        <p class="footer-title">社区</p>
+                        <a href="https://t.me/Ebizuka_Tomo" target="_blank" rel="noopener noreferrer">Telegram 频道</a>
+                        <a href="https://qm.qq.com/q/vXph3vMyFW" target="_blank" rel="noopener noreferrer">QQ 交流群</a>
+                        <a href="https://github.com/cudamin/Momoka/blob/master/README.md" target="_blank" rel="noopener noreferrer">使用说明</a>
+                    </div>
+                    <div>
+                        <p class="footer-title">指南</p>
+                        <a href="emby-windows-client.html">Emby 客户端怎么选</a>
+                        <a href="jellyfin-subtitles.html">Jellyfin 字幕设置</a>
+                        <a href="momoka-vs-jellyfin-media-player.html">与 Jellyfin Media Player 对比</a>
+                        <a href="index.html#download">下载 Momoka</a>
+                    </div>
+                </nav>
+            </div>
+            <p class="disclaimer">Momoka 是独立第三方客户端，不提供、不托管、不索引任何媒体内容，与所列服务和品牌无隶属、授权、赞助或背书关系。请仅使用拥有合法权利或已获授权的内容。</p>
+            <div class="footer-bottom">
+                <p>© 2026 Momoka contributors · GPL-3.0-or-later</p>
+                <a href="#main">回到顶部 ↑</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>
