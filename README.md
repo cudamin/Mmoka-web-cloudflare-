@@ -14,6 +14,8 @@ Windows 原生媒体库客户端的介绍与下载指引，支持 Cloudflare Pag
 - 服务器卡片只概述能力与验证边界，并链接对应支持文档。Jellyfin 与飞牛影视已实测原画播放和续播；管理写入未验证，Plex 尚未连接真实服务器核对。不承诺所有服务端配置都兼容。
 - 字幕翻译与补帧默认关闭。翻译需自备 API key，可能收费并外发原文；PGS / VOBSUB 无 OCR 时不适用，密钥本机加密且不参与设置备份。补帧可选内置插值、CPU 运动补偿或接入本机 SVP（Momoka 不安装、不修改 SVP 与 VapourSynth）；Motion 仅适用于已识别的 8-bit SDR，可能增加卡顿、伪影与延迟。
 - MoviePilot 与 AniBT 需单独配置；不可用时隐藏从属操作。搜索页的媒体库、MoviePilot 订阅、MoviePilot 资源与 AniBT 四个来源入口始终显示，不可用时提供恢复说明并阻止请求。本站不提供网页播放、媒体内容或服务器账号，第三方账号与费用需自行确认。
+- 三篇指南页（Emby Windows 客户端、Jellyfin 字幕、与 Jellyfin Media Player 对比）与 `sitemap.xml` 一并维护；Cloudflare Pages 的 clean URLs 会把 `.html` 跳到无扩展名，canonical、`og:url` 与 sitemap 用无扩展名地址。
+- live `robots.txt` 会被 Cloudflare 托管规则前置一段；若开启 AI Crawl Control，其中对 Baiduspider 的 Disallow 会挡住百度收录，需在 Cloudflare 后台核对。
 
 历史验证与发布记录保留在 PROGRESS.md。移除页面发布进度不代表发布了客户端，也不改变真实服务器的验证范围。详见[实服验证记录](https://github.com/cudamin/Momoka/blob/master/docs/实服验证-飞牛与Jellyfin-2026-10-26.md)。
 
