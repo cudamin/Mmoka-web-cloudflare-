@@ -1,5 +1,17 @@
 # 网站文案与布局优化
 
+## 2026-12-05 新建不含真实媒体数据的介绍网站
+
+- 官网工作树：C:/Users/89400/.codex/worktrees/momoka-introduction-site/Momoka-site，分支 codex/momoka-introduction-site，基线 7b1695c。客户端仅作为当前功能依据，未修改客户端跟踪文件，未运行应用、读取账号或连接媒体服务器。
+- 首页改为浅色纸面与绿色品牌主题：首屏、服务支持、六张功能卡、媒体库/播放/整理三种可切换体验、下载与原生 FAQ；支持桌面、平板、手机、键盘、禁用脚本与减少动效。官网页面与部署 dist 同步。
+- 所有应用窗口与封面均由原创 SVG/CSS 绘制，不使用真实片名、人物、海报、观看记录或服务器数据。移除旧 hero / social-preview 媒体图片，分享图改为生成的 1200×630 品牌图；三个旧指南页同步分享资源和首页导航目标。原指南 CSS/JS 与 Worker 保持原行为。
+- 准确标注三家服务、Plex 实验性未实服核对、MoviePilot 需自行部署、Windows 10 1809+ x64、媒体客户端不提供内容、翻译默认关闭且可能外发/收费、GPL 与隐私边界。不作版本、发布状态或完全离线承诺。
+- 新增浏览器用户流程覆盖实际控件；原首页五主题/布局检查随该首页退役，由 tools/check_introduction.mjs 接替，tools/check_site_layout.mjs 转发新入口。指南页继续使用旧 main.js，其隔离交互测试保留。文案回归更新为当前产品契约并包含 24 个反例；没有沿用已过时的“本地库不能播放”检查。
+- 本次通过：Node 63/63，失败/跳过 0；Python 链接测试 20/20；离线链接工具验证源/dist、资源、锚点和 12 个公开目标；浏览器流程 17/17，五宽度 1440/1024/768/390/320，无溢出、断图、页面异常或外部请求。桌面与手机截图已目视。git diff --check 通过。外链仅检查结构，未联网验证，不代表已上线。
+- 实际命令：node --test tests/*.test.mjs；py -3 -B tests/test_site_links.py；py -3 -B tools/check_site_links.py --root .；node tools/check_introduction.mjs --playwright-module <本机已安装入口> --browser-executable <本机 Edge>。浏览器脚本内未固化开发机路径。
+- 浏览器证据：.preview/introduction/report.json、desktop.png、desktop-full.png、mobile.png。首轮自审修复指南悬空导航、手机小字与文档目录缩进，再检查通过。
+- 当前为本地独立分支交付；未合入 main、未推送或部署 Cloudflare。预览通过回环地址提供。
+
 ## 2026-11-19 按当前客户端能力补齐媒体库、播放工具与预告片介绍
 
 - 本树 `C:/Users/89400/Momoka-site`，分支 `main`；起点为本地未推送的 `184e2fc`（远端 HEAD `1580517`），保留其全部改动。对照客户端 master `8e816d3` 的 README、`UiThemes.cs`、`AppSettings.cs` 及 `docs/音乐媒体库.md`、`docs/本机整理.md`、`docs/播放菜单与工具.md`、预告片与 SVP 说明逐项核对；未修改客户端或重新发布应用。

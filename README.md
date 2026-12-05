@@ -4,20 +4,14 @@ Windows 原生媒体库客户端的介绍与下载指引，支持 Cloudflare Pag
 
 ## 页面内容与维护
 
-- 保留原有墨绿背景主视觉、五套主题配色（首套按客户端命名为「薄荷影院」）和下载入口；功能介绍简短，详细使用条件集中在可展开的常见问题中。
-- 介绍全季选集、图文季菜单、特别篇与长剧按需创建集卡；电影、剧集和单集详情分别保存卡片顺序与显示偏好，可选亚克力控件、高斯背景及不透明度调节。
-- 音乐库统一界面与底部播放栏，歌词优先读服务器歌词表；本机整理支持本机 / 网络共享、改名 / 硬链接 / 软链接与自动监控；片库管理覆盖批量操作、元数据、封面、字幕与遗漏集。
-- 播放器可嵌入主窗口、独占窗口或调用本机 mpv；播放工具需自备 FFmpeg、ffsubsync / alass、faster-whisper；预告片区分本地与 YouTube，登录与代理条件写入 FAQ。
-- 主页缓存、逐排更新与普通媒体库返回位置恢复只描述实际行为，不承诺固定加载时长。视频版本菜单显示文件体积，多账号可在顶部菜单单独下线并保留连接偏好。
-- 弹幕默认关闭，支持弹弹play、自部署 danmu_api 或合并来源；内置应用凭据无需手填，外观、密度、字幕避让与屏蔽词可调。搜索会将作品名称与集数发送至所选服务，合并来源使用共享额度。
-- 页面、搜索摘要、分享描述与 JSON-LD 不写软件版本号、候选版或发布进度；视频版本筛选仍是产品功能，不应误删。
-- 服务器卡片只概述能力与验证边界，并链接对应支持文档。Jellyfin 与飞牛影视已实测原画播放和续播；管理写入未验证，Plex 尚未连接真实服务器核对。不承诺所有服务端配置都兼容。
-- 字幕翻译与补帧默认关闭。翻译需自备 API key，可能收费并外发原文；PGS / VOBSUB 无 OCR 时不适用，密钥本机加密且不参与设置备份。补帧可选内置插值、CPU 运动补偿或接入本机 SVP（Momoka 不安装、不修改 SVP 与 VapourSynth）；Motion 仅适用于已识别的 8-bit SDR，可能增加卡顿、伪影与延迟。
-- MoviePilot 与 AniBT 需单独配置；不可用时隐藏从属操作。搜索页的媒体库、MoviePilot 订阅、MoviePilot 资源与 AniBT 四个来源入口始终显示，不可用时提供恢复说明并阻止请求。本站不提供网页播放、媒体内容或服务器账号，第三方账号与费用需自行确认。
-- 三篇指南页（Emby Windows 客户端、Jellyfin 字幕、与 Jellyfin Media Player 对比）与 `sitemap.xml` 一并维护；Cloudflare Pages 的 clean URLs 会把 `.html` 跳到无扩展名，canonical、`og:url` 与 sitemap 用无扩展名地址。
-- live `robots.txt` 会被 Cloudflare 托管规则前置一段；若开启 AI Crawl Control，其中对 Baiduspider 的 Disallow 会挡住百度收录，需在 Cloudflare 后台核对。
-
-历史验证与发布记录保留在 PROGRESS.md。移除页面发布进度不代表发布了客户端，也不改变真实服务器的验证范围。详见[实服验证记录](https://github.com/cudamin/Momoka/blob/master/docs/实服验证-飞牛与Jellyfin-2026-10-26.md)。
+- 首页为浅色纸面与绿色品牌主题，包含首屏、服务支持、功能卡片、可切换体验、下载和 FAQ。桌面、平板与手机共用响应式页面。
+- **不显示真实媒体数据。** 不连接客户端、媒体服务器或账号；应用窗口与封面由内联 SVG 和 CSS 绘制，不含真实作品、人物、观看记录或服务器信息。首页、指南分享图均使用新生成的品牌图；旧媒体截图已退役。
+- 体验区媒体库、播放、整理三个标签支持鼠标、方向键、Home/End；手机导航支持点击、Escape 返回焦点；FAQ 使用原生 details，链接可直接展开目标。禁用 JavaScript 仍可阅读、导航、下载与展开 FAQ。
+- 首页资源为 `index.html`、`introduction.css`、`introduction.js`；指南页继续使用原有 `styles.css`、`main.js`，避免改变既有文章布局。源文件与 `dist/` 同步维护。
+- 功能陈述以客户端当前源码与 README 为依据：Emby / Jellyfin / 飞牛影视按服务端能力提供功能，Plex 仍为实验性，尚未完成实服验证。MoviePilot 需自行部署与配置。
+- 本机整理视频保持原位；不再沿用旧首页“不在应用内播放”的过时说明。翻译默认关闭，需自备服务密钥，可能外发字幕并收费。无广告、遥测与使用统计，不表示所有功能完全离线。
+- 下载固定指向 Microsoft Store 产品页与 GitHub Releases 列表，不猜测安装包或版本；元数据不写版本或发布进度。使用 GPL-3.0-or-later，并保留第三方组件与隐私政策入口。
+- 社交图由 `tools/generate_introduction_social.mjs` 生成，使用相同品牌与原创图形。只使用系统字体，无 CDN、远程字体或页面统计脚本。
 
 ## 提交与部署
 
@@ -29,9 +23,11 @@ Git 推送成功也不等于 Cloudflare 已部署：必须另外核对对应提�
 
 ```
 Momoka-site/
-├── dist/                 # 实际部署内容：index.html、styles.css、main.js、assets/
+├── dist/                 # 实际部署内容：index.html、introduction.css、introduction.js、指南资源与 assets/
 ├── index.html            # 源文件
-├── styles.css
+├── introduction.css      # 首页样式
+├── introduction.js       # 首页导航、体验标签与 FAQ
+├── styles.css            # 指南页样式
 ├── main.js
 ├── assets/
 ├── worker/               # Cloudflare Workers 备选入口
@@ -44,7 +40,7 @@ Momoka-site/
 修改源文件后，把最新文件同步到 `dist/` 再部署：
 
 ```bash
-cp index.html styles.css main.js dist/
+cp index.html introduction.css introduction.js styles.css main.js dist/
 cp -r assets/* dist/assets/
 ```
 
@@ -58,7 +54,7 @@ py -3 -B tests/test_site_links.py
 py -3 -B tools/check_site_links.py --root .
 ```
 
-检查覆盖版本号与发布状态的缺席、简短说明、功能与安全边界、原有弹幕 / 快捷键 / 视频版本筛选、FAQ 展开与主题状态，以及源文件和 `dist/` 的一致性。包含故意破坏文案、链接、JSON-LD、FAQ 定位或存储的失败场景；凭据端点继续使用占位数据测试，不读取真实 Secret。
+检查覆盖首页内容与兼容边界、原生交互、源/dist 字节一致性、无真实媒体图片与远程依赖，以及匿名 Worker 凭据接口。包含破坏产品边界的失败用例；不读取真实 Secret。静态测试不能替代浏览器交互与截图检查。
 
 外链脚本默认离线验证 URL、官方 GitHub 下载路径、商店产品 ID、HTTPS、无凭据链接、文档路径、锚点、资源及 `index.html` / `dist/index.html` 字节一致性。确需联网检查时再运行：
 
@@ -68,7 +64,7 @@ py -3 -B tools/check_site_links.py --root . --live
 
 `--live` 只使用无认证的 HTTP GET 检查链接可达性，不登录、不使用 API key。404 / 410 等明确坏链接使检查失败；403、429、服务端错误或超时记为 **未核实**，不算通过。商店及社区页面可能拦截自动请求，可用 `--strict-live` 让任何未核实项也导致非零退出。无论链接是否可达，脚本都不核对已安装版本、不证明商店已上架，也不证明 Cloudflare 已部署。
 
-本地与部署文件的一致性、平衡标签、目录、兼容性卡片、首次使用步骤、资源与锚点继续检查。静态测试不能替代浏览器截图与交互验证。
+本地与部署文件的一致性、目录、服务支持、功能体验、下载、资源与锚点继续检查。静态测试不能替代浏览器截图与交互验证。
 
 Windows 本地预览（需要 Python）：
 
@@ -82,15 +78,16 @@ py -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 ### 浏览器布局与交互验证
 
-使用本机 Playwright 与 Chromium / Edge，可运行：
-
+使用已安装的 Playwright 与 Edge / Chromium，不需要安装包或客户端运行环境：
 
 ```bash
-node tools/check_site_layout.mjs --playwright-module <Playwright入口路径> --browser-executable <浏览器路径>
+node tools/check_introduction.mjs --playwright-module <Playwright入口路径> --browser-executable <浏览器路径>
+node tools/generate_introduction_social.mjs --playwright-module <Playwright入口路径> --browser-executable <浏览器路径>
 ```
 
+`check_introduction.mjs` 取代原首页的 `check_site_layout.mjs`。原工具只覆盖旧首页布局，已替换为同参数的新入口转发；测试不再要求退役的五主题和真实媒体截图。新流程验证实际驱动控件，覆盖 1440 / 1024 / 768 / 390 / 320 宽度、标签点击与键盘、手机菜单、FAQ、禁 JS、减少动效、下载目标和零外网请求。运行独立无头浏览器与回环服务，不操作桌面或媒体服务器，截图与 JSON 放在忽略目录 `.preview/introduction/`。
 
-脚本只启动独立无头浏览器与回环 HTTP 服务，不操作桌面、账号或媒体服务器。检查桌面 / 平板 / 手机宽度、主题保存、键盘焦点、FAQ 点击与深链接、关闭后重复打开、禁用脚本和减少动态效果；输出截图及报告到已忽略的 `.preview/`。若 Playwright 已可直接导入，或有自带浏览器，可省略对应参数。
+`generate_introduction_social.mjs` 生成 1200×630 的品牌分享图并同步源/dist，图中不包含真实媒体数据。
 
 ### GitHub 仓库简介建议
 
@@ -112,7 +109,9 @@ node tools/check_site_layout.mjs --playwright-module <Playwright入口路径> --
    momoka-site/
    ├── dist/
    │   ├── index.html
-   │   ├── styles.css
+   │   ├── introduction.css      # 首页样式
+   │   ├── introduction.js       # 首页导航、体验标签与 FAQ
+   │   ├── styles.css            # 指南页样式
    │   ├── main.js
    │   └── assets/
    ├── docker-compose.yml

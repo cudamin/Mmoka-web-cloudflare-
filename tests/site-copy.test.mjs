@@ -1,274 +1,131 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TextDecoder } from 'node:util';
 import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const deployed = readFileSync(join(root, 'dist/index.html'), 'utf8');
-const readme = readFileSync(join(root, 'README.md'), 'utf8');
-const stylesheet = readFileSync(join(root, 'styles.css'), 'utf8');
-const normalizeLines = text => text.replace(/\r\n/g, '\n');
-const textOf = markup => markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-const tagsOf = markup => [...markup.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)];
-const attributesOf = source => Object.fromEntries(
-    [...source.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
-        .map(([, name, doubleQuoted, singleQuoted]) => [name, doubleQuoted ?? singleQuoted])
-);
+const css = readFileSync(join(root, 'introduction.css'), 'utf8');
+const attrsOf = value => Object.fromEntries([...value.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(([, key, quoted, single]) => [key, quoted ?? single]));
+const tagsOf = markup => [...markup.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)].map(([, tag, attrs]) => ({ tag: tag.toLowerCase(), attrs: attrsOf(attrs) }));
 
-function sectionOf(markup, id) {
-    const section = markup.match(new RegExp(`<section\\b[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)<\\/section>`));
-    assert.ok(section, `Missing section: ${id}`);
-    return section[1];
+function structuredOf(markup) {
+    const blocks = [...markup.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+    assert.equal(blocks.length, 1, 'One structured application record');
+    return JSON.parse(blocks[0][1]);
 }
 
-function serverOf(markup, name) {
-    const cards = [...sectionOf(markup, 'servers').matchAll(/<article\b[^>]*class="server-card reveal"[^>]*>([\s\S]*?)<\/article>/g)];
-    const card = cards.find(([, content]) => content.includes(`<h3>${name}</h3>`));
-    assert.ok(card, `Missing server card: ${name}`);
-    return textOf(card[1]);
+function timeless(markup) {
+    assert.doesNotMatch(markup, /\bv?\d+\.\d+\.(?:\d+|x|\*)\b/i, 'No release version in introduction copy');
+    assert.doesNotMatch(markup, /候选版|尚未提交|发布暂缓|发布进度|线上仍为|softwareVersion|softwareBuildNumber|releaseNotes/, 'No transient release state');
 }
 
-function assertLinks(markup, assetRoot) {
-    const tags = tagsOf(markup).map(([, tag, source]) => ({ tag, attributes: attributesOf(source) }));
-    const ids = tags.map(({ attributes }) => attributes.id).filter(Boolean);
-    assert.equal(ids.length, new Set(ids).size, 'Duplicate page ID');
-    const knownIds = new Set(ids);
-    for (const { tag, attributes } of tags) {
-        const { href, src, srcset, rel, target } = attributes;
-        if (href?.startsWith('#')) {
-            assert.ok(knownIds.has(href.slice(1)), `Broken anchor: ${href}`);
-        } else if (href && /^[a-z][a-z\d+.-]*:/i.test(href)) {
-            assert.equal(new URL(href).protocol, 'https:', `Unsafe link: ${href}`);
-        }
-        if (target === '_blank') {
-            const tokens = new Set((rel ?? '').split(/\s+/));
-            assert.ok(tokens.has('noopener') && tokens.has('noreferrer'), 'Unsafe new-tab link');
-        }
-        for (const id of (attributes['aria-labelledby'] ?? '').split(/\s+/).filter(Boolean)) {
-            assert.ok(knownIds.has(id), `Broken accessible label: ${id}`);
-        }
-        const files = [src, tag === 'link' ? href : undefined,
-            ...(srcset?.split(',').map(entry => entry.trim().split(/\s+/)[0]) ?? [])]
-            .filter(value => value && !value.startsWith('#') && !/^[a-z][a-z\d+.-]*:/i.test(value));
-        for (const file of files) {
-            const path = resolve(assetRoot, file);
-            const inside = relative(assetRoot, path);
-            assert.ok(!inside.startsWith('..') && !isAbsolute(inside), `Asset outside site: ${file}`);
-            assert.ok(statSync(path).isFile(), `Missing asset: ${file}`);
-        }
+function metadata(markup) {
+    timeless(markup);
+    const meta = new Map();
+    for (const { tag, attrs } of tagsOf(markup)) if (tag === 'meta' && (attrs.name || attrs.property)) {
+        const key = attrs.name ?? attrs.property;
+        assert.ok(!meta.has(key), 'No duplicate metadata: ' + key);
+        meta.set(key, attrs.content);
     }
+    const description = meta.get('description');
+    assert.ok(description.length >= 50 && description.length <= 150, 'Useful concise description');
+    assert.match(description, /Momoka.*Windows.*媒体客户端/);
+    for (const provider of ['Emby', 'Jellyfin', '飞牛影视']) assert.ok(description.includes(provider), 'Supported provider in description');
+    assert.equal(meta.get('og:title'), meta.get('twitter:title'));
+    assert.ok(meta.get('og:title').includes('Momoka'));
+    assert.equal(meta.get('og:description'), meta.get('twitter:description'));
+    assert.match(meta.get('og:description'), /Windows.*媒体客户端/);
+    assert.equal(meta.get('og:type'), 'website');
+    assert.equal(meta.get('og:locale'), 'zh_CN');
+    assert.equal(meta.get('twitter:card'), 'summary_large_image');
+    assert.equal(meta.get('og:url'), 'https://yuanshenqidon.dpdns.org/');
+    const canonical = tagsOf(markup).find(({ tag, attrs }) => tag === 'link' && attrs.rel === 'canonical');
+    assert.equal(canonical?.attrs.href, meta.get('og:url'));
+    for (const key of ['og:image', 'twitter:image']) assert.equal(meta.get(key), 'https://yuanshenqidon.dpdns.org/assets/introduction-social.png');
+    const schema = structuredOf(markup);
+    assert.equal(schema['@context'], 'https://schema.org');
+    assert.equal(schema['@type'], 'SoftwareApplication');
+    assert.equal(schema.name, 'Momoka');
+    assert.equal(schema.applicationCategory, 'MultimediaApplication');
+    assert.equal(schema.description, description);
+    assert.equal(schema.operatingSystem, 'Windows 10 1809 及以上，仅 x64');
+    assert.equal(schema.url, 'https://github.com/cudamin/Momoka');
+    assert.equal(schema.downloadUrl, 'https://github.com/cudamin/Momoka/releases');
+    assert.ok(Array.isArray(schema.featureList) && schema.featureList.length >= 4);
+    for (const key of ['offers', 'aggregateRating', 'review', 'datePublished', 'softwareVersion', 'softwareBuildNumber', 'releaseNotes', 'screenshot']) assert.ok(!(key in schema), 'No unsupported structured promise: ' + key);
 }
 
-function assertSupportBoundaries(markup) {
-    assert.match(serverOf(markup, 'Emby'), /主要支持.*浏览媒体库、播放影片并同步观看进度/);
-    const jellyfin = serverOf(markup, 'Jellyfin');
-    assert.match(jellyfin, /播放已验证.*已实测登录恢复、媒体库读取、原画播放和续播/);
-    assert.match(jellyfin, /管理写入及内嵌网页控制台未验证/);
-    const fnnas = serverOf(markup, '飞牛影视');
-    assert.match(fnnas, /播放已验证.*已实测登录恢复、媒体库读取、原画播放和续播/);
-    assert.match(fnnas, /中文字幕正常.*管理写入未验证/);
-    const plex = serverOf(markup, 'Plex');
-    assert.match(plex, /实验性.*尚未连接真实 Plex 服务器核对/);
-    assert.match(plex, /连接、浏览和播放仍需验证/);
-    assert.match(textOf(sectionOf(markup, 'servers')), /各服务端支持范围不同.*详细限制见支持说明/);
+function illustrationAssets(markup, stylesheet) {
+    assert.doesNotMatch(markup, /<(?:video|audio|iframe)\b/i, 'Introduction contains no media players or embedded services');
+    const tags = tagsOf(markup);
+    const allowed = new Set(['assets/app-icon.png', 'introduction.css', 'introduction.js']);
+    for (const { tag, attrs } of tags) {
+        if (tag === 'img') {
+            assert.equal(attrs.src, 'assets/app-icon.png', 'Only the product logo is used as a bitmap in the page');
+            assert.ok(Object.hasOwn(attrs, 'alt'), 'Images have alt text, including decorative empty alt');
+            assert.ok(!attrs.srcset, 'No hidden photographic variants');
+        }
+        if (tag === 'image') assert.fail('SVG must use original vector shapes, not embedded screenshots');
+        const resource = attrs.src ?? (['link', 'use'].includes(tag) ? attrs.href : undefined);
+        if (resource && !resource.startsWith('#') && attrs.rel !== 'canonical') assert.ok(allowed.has(resource), 'Unexpected page resource: ' + resource);
+        if (['preconnect', 'dns-prefetch'].includes(attrs.rel)) assert.fail('No remote resource preloading');
+    }
+    assert.ok(tags.some(({ tag, attrs }) => tag === 'script' && attrs.src === 'introduction.js'));
+    assert.ok(tags.some(({ tag, attrs }) => tag === 'link' && attrs.href === 'introduction.css'));
+    assert.doesNotMatch(stylesheet, /@import\b|@font-face\b|https?:\/\//i, 'Styles use system fonts and original artwork');
+    for (const [, value] of stylesheet.matchAll(/url\(\s*['"]?([^)'"\s]+)['"]?\s*\)/gi)) assert.ok(value.startsWith('#'), 'No screenshot or remote asset in CSS');
 }
 
-function assertPlaybackCopy(markup) {
-    const player = textOf(sectionOf(markup, 'player'));
-    assert.match(player, /默认优先简体中文，其次匹配其他中文字幕/);
-    assert.match(player, /双语或特效关键词调整优先级/);
-    assert.doesNotMatch(player, /默认排除繁体|优先双语字幕与特效字幕|修复老片源|互不影响|画质完全交给/);
-    assert.match(player, /启用着色器后/);
-    assert.match(player, /显卡档位/);
-    assert.match(player, /效果与性能开销取决于片源、显卡和所选档位/);
-    assert.match(player, /默认将新入库版本排在前面/);
-}
-
-function assertMirrored(source, destination) {
-    assert.equal(normalizeLines(source), normalizeLines(destination), 'Source and deployment differ');
-}
-
-function assertBalanced(markup) {
-    // These pages are static, with no optional closing tags or nested inline templates.
-    const stripped = markup.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
-    const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-    const stack = [];
-    for (const [, closing, rawTag, tail] of stripped.matchAll(/<(\/?)([a-z][\w-]*)\b([^>]*)>/gi)) {
-        const tag = rawTag.toLowerCase();
-        if (closing) {
-            assert.equal(stack.pop(), tag, `Mismatched closing tag: ${tag}`);
-        } else if (!voidTags.has(tag) && !tail.endsWith('/')) {
-            stack.push(tag);
+function references(markup, assetRoot) {
+    const tags = tagsOf(markup);
+    const ids = tags.map(({ attrs }) => attrs.id).filter(Boolean);
+    assert.equal(ids.length, new Set(ids).size, 'Unique identifiers');
+    const known = new Set(ids);
+    for (const { tag, attrs } of tags) {
+        if (attrs.href?.startsWith('#')) assert.ok(known.has(decodeURIComponent(attrs.href.slice(1))), 'Valid internal link: ' + attrs.href);
+        else if (attrs.href?.startsWith('http')) assert.equal(new URL(attrs.href).protocol, 'https:');
+        for (const name of ['aria-labelledby', 'aria-controls', 'aria-describedby']) for (const id of (attrs[name] ?? '').split(/\s+/).filter(Boolean)) assert.ok(known.has(id), 'Valid accessible relation: ' + id);
+        if (['nav'].includes(tag) || ['img', 'tablist'].includes(attrs.role)) assert.ok(attrs['aria-label'] || attrs['aria-labelledby'], 'Named navigation or visual group');
+        if (attrs.target === '_blank') for (const token of ['noopener', 'noreferrer']) assert.ok((attrs.rel ?? '').split(/\s+/).includes(token), 'Safe external link');
+        const asset = attrs.src ?? (tag === 'link' && attrs.rel !== 'canonical' ? attrs.href : undefined);
+        if (asset && !asset.startsWith('#') && !/^[a-z][a-z\d+.-]*:/i.test(asset)) {
+            const target = resolve(assetRoot, asset);
+            const suffix = relative(assetRoot, target);
+            assert.ok(!suffix.startsWith('..') && !isAbsolute(suffix), 'Asset stays inside site');
+            assert.ok(statSync(target).isFile(), 'Asset exists: ' + asset);
         }
     }
-    assert.deepEqual(stack, [], 'Unclosed HTML elements');
 }
 
-function filesIn(directory) {
-    return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-        const path = join(directory, entry.name);
-        return entry.isDirectory() ? filesIn(path) : [path];
-    });
+test('source and deployment copies are byte-identical', () => {
+    for (const file of ['index.html', 'introduction.css', 'introduction.js', 'assets/app-icon.png', 'assets/introduction-social.png']) assert.deepEqual(readFileSync(join(root, file)), readFileSync(join(root, 'dist', file)), file);
+});
+test('new introduction text uses valid UTF-8, LF and no BOM', () => {
+    for (const file of ['index.html', 'introduction.css', 'introduction.js', 'dist/index.html', 'dist/introduction.css', 'dist/introduction.js', 'tests/site-copy.test.mjs', 'tests/feature-copy.test.mjs', 'tests/recent-updates.test.mjs']) {
+        const bytes = readFileSync(join(root, file));
+        new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        assert.ok(!bytes.includes(13), 'LF text: ' + file);
+        assert.ok(!(bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191), 'No BOM: ' + file);
+        assert.equal(bytes.at(-1), 10, 'Final newline: ' + file);
+    }
+});
+for (const [label, markup, directory] of [['source', html, root], ['dist', deployed, join(root, 'dist')]]) {
+    test(label + ': accurate, timeless metadata and structured data', () => metadata(markup));
+    test(label + ': introduction uses logo and original illustrations', () => illustrationAssets(markup, css));
+    test(label + ': links, labels and local resources resolve', () => references(markup, directory));
 }
 
-test('source and Cloudflare deployment have the same reviewed copy and assets', () => {
-    assertMirrored(html, deployed);
-    for (const file of ['styles.css', 'main.js']) {
-        assertMirrored(readFileSync(join(root, file), 'utf8'), readFileSync(join(root, 'dist', file), 'utf8'));
-    }
-    const assets = filesIn(join(root, 'assets'));
-    assert.deepEqual(assets.map(path => relative(join(root, 'assets'), path)).sort(),
-        filesIn(join(root, 'dist/assets')).map(path => relative(join(root, 'dist/assets'), path)).sort());
-    for (const path of assets) {
-        assert.deepEqual(readFileSync(path), readFileSync(join(root, 'dist/assets', relative(join(root, 'assets'), path))));
-    }
-});
-
-test('document stays balanced and retains navigation, hidden headings and controls', () => {
-    assertBalanced(html);
-    assert.match(html, /<html lang="zh-CN">/);
-    assert.equal([...html.matchAll(/<h1\b/g)].length, 1);
-    assert.match(html, /<h1 id="hero-title" class="sr-only">/);
-    assert.match(html, /<h2 id="player-title" class="sr-only">/);
-    assert.deepEqual([...html.matchAll(/<section\b[^>]*id="([^"]+)"/g)].map(([, id]) => id),
-        ['top', 'player', 'library', 'interface', 'servers', 'download', 'faq']);
-    assert.equal([...html.matchAll(/data-set-theme="/g)].length, 5);
-    assert.equal([...html.matchAll(/<article class="server-card reveal">/g)].length, 4);
-});
-
-test('search and sharing descriptions identify the product without overstating compatibility', () => {
-    const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
-    const metas = tagsOf(html).filter(([, tag]) => tag === 'meta').map(([, , source]) => attributesOf(source));
-    assert.equal(title, 'Momoka — Windows 原生媒体库客户端');
-    assert.equal(metas.find(meta => meta.property === 'og:title')?.content, title);
-    for (const identifier of ['description', 'og:description', 'twitter:description']) {
-        const description = metas.find(meta => (meta.name ?? meta.property) === identifier)?.content;
-        assert.ok(description && description.length >= 50 && description.length <= 160);
-        assert.match(description, /Windows.*libmpv/);
-        assert.match(description, /支持范围|支持范围因服务端而异/);
-    }
-});
-
-test('anchors, accessible labels, local images and new-tab links are valid in both entries', () => {
-    assertLinks(html, root);
-    assertLinks(deployed, join(root, 'dist'));
-});
-
-test('store and GitHub download destinations are preserved and consistently labelled', () => {
-    const anchors = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
-        .map(([, source, content]) => ({ ...attributesOf(source), text: textOf(content) }));
-    const store = anchors.filter(anchor => anchor.href.startsWith('https://apps.microsoft.com/'));
-    assert.equal(store.length, 2);
-    for (const link of store) {
-        assert.equal(link.href, 'https://apps.microsoft.com/detail/9NQJL7K0H8X0?hl=zh-CN&gl=CN');
-        assert.equal(link.text, '查看 Microsoft Store');
-    }
-    const releases = anchors.filter(anchor => anchor.href === 'https://github.com/cudamin/Momoka/releases');
-    assert.equal(releases.length, 3);
-    assert.equal(releases.filter(anchor => anchor.text === 'GitHub 下载').length, 2);
-    assert.equal(releases.filter(anchor => anchor.text === '客户端下载').length, 1);
-    assert.doesNotMatch(html, /最新正式发布页|GitHub 最新正式版/);
-    for (const path of ['README.md', 'PRIVACY.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) {
-        assert.ok(anchors.some(anchor => anchor.href === `https://github.com/cudamin/Momoka/blob/master/${path}`));
-    }
-});
-
-test('every server card states its own verification boundary', () => assertSupportBoundaries(html));
-test('playback copy matches subtitle defaults and conditions for shaders and versions', () => assertPlaybackCopy(html));
-
-test('aggregation, optional services, previews and privacy remain explicit', () => {
-    const servers = textOf(sectionOf(html, 'servers'));
-    assert.match(servers, /聚合模式默认关闭/);
-    assert.match(servers, /设置 → 服务器/);
-    assert.match(servers, /两个及以上账号在线时/);
-    assert.match(servers, /MoviePilot.*可选功能，需单独配置/);
-    assert.match(servers, /Plex 不提供管理入口/);
-    assert.match(textOf(sectionOf(html, 'interface')), /主题配色示意，并非应用截图/);
-    const download = sectionOf(html, 'download');
-    assert.match(textOf(download), /Windows 10 1809 及以上，仅 x64/);
-    assert.match(download, /Emby、Jellyfin、飞牛影视、Plex.*href="#servers"/);
-    assert.match(textOf(download), /可选组件.*MoviePilot.*需单独配置.*网页控制台.*WebView2 Runtime/);
-    assert.match(textOf(download), /不收集个人信息、使用统计或诊断数据/);
-    assert.match(textOf(download), /运行时仍会连接媒体服务器和相关服务/);
-    assert.doesNotMatch(download, /不上传、不分享你的数据/);
-    assert.match(textOf(html), /不提供、不托管、不索引任何媒体内容/);
-    assert.match(textOf(html), /拥有合法权利或已获授权的内容/);
-});
-
-test('feature directory targets real sections and only setup steps are numbered', () => {
-    const directory = html.match(/<ul class="hero-strip"[^>]*>([\s\S]*?)<\/ul>/)?.[1];
-    assert.ok(directory);
-    assert.deepEqual([...directory.matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
-        ['#player', '#library', '#aggregation', '#subtitles', '#versions', '#moviepilot']);
-    for (const id of ['player', 'library', 'aggregation', 'subtitles', 'versions', 'moviepilot']) {
-        assert.match(html, new RegExp(`id="${id}"`));
-    }
-    assert.doesNotMatch(html, /feature-num|01 \/ 播放|02 \/ 界面|03 \/ 兼容性|04 \/ 下载/);
-    assert.match(html, /<ol class="setup-steps">/);
-    assert.equal([...html.matchAll(/class="step-number"/g)].length, 3);
-});
-
-test('each compatibility card links to its corresponding support documentation', () => {
-    const cards = [...sectionOf(html, 'servers').matchAll(/<article\b[^>]*class="server-card reveal"[^>]*>([\s\S]*?)<\/article>/g)];
-    const names = ['Emby', 'Jellyfin', '飞牛影视', 'Plex'];
-    const paths = ['README.md#系统要求', 'docs/Jellyfin支持.md', 'docs/飞牛影视.md', 'docs/Plex支持.md'];
-    assert.equal(cards.length, paths.length);
-    cards.forEach(([, content], index) => {
-        const links = [...content.matchAll(/<a\b([^>]*)>/g)].map(([, source]) => attributesOf(source));
-        assert.equal(links.length, 1);
-        assert.equal(links[0].href, `https://github.com/cudamin/Momoka/blob/master/${paths[index]}`);
-        assert.equal(links[0]['aria-label'], `${names[index]} 支持说明`);
-        assert.match(content, /class="server-footer"/);
-    });
-});
-
-test('download section has a real heading and an accessible three-step getting-started guide', () => {
-    const download = sectionOf(html, 'download');
-    assert.match(html, /id="download" aria-labelledby="download-title"/);
-    assert.match(download, /<h2 id="download-title">下载 Momoka<\/h2>/);
-    assert.match(download, /<aside class="getting-started" aria-labelledby="start-title">/);
-    assert.match(download, /<h3 id="start-title">从安装到播放<\/h3>/);
-    assert.deepEqual([...download.matchAll(/<h4>([^<]+)<\/h4>/g)].map(([, title]) => title),
-        ['安装客户端', '连接媒体服务器', '设置播放偏好']);
-    assert.doesNotMatch(html, /download-mark|mark-glow/);
-});
-
-test('responsive styles preserve focus, reduced motion and readable compatibility cards', () => {
-    assert.match(stylesheet, /:focus-visible\s*\{/);
-    assert.match(stylesheet, /\.hero\s*\{[^}]*overflow: clip/);
-    assert.match(stylesheet, /@media \(prefers-reduced-motion: reduce\)/);
-    assert.match(stylesheet, /\.server-grid\s*\{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
-    assert.match(stylesheet, /@media \(max-width: 1080px\)\s*\{\s*\.server-grid\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(stylesheet, /@media \(max-width: 720px\)/);
-    assert.match(stylesheet, /\.feature-list,\s*\.server-grid,\s*\.aside-grid,\s*\.library-grid\s*\{[^}]*grid-template-columns: 1fr/);
-    assert.match(stylesheet, /\.hero-strip\s*\{[^}]*grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
-    assert.match(stylesheet, /\.hero-strip\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(stylesheet, /\.library-grid\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.doesNotMatch(stylesheet, /\.download-mark|\.mark-glow|\.feature-num/);
-});
-
-test('README documents runnable checks and the deployed preview directory', () => {
-    assert.match(readme, /node --test tests\/\*\.test\.mjs/);
-    assert.match(readme, /py -m http\.server 8080 --bind 127\.0\.0\.1 --directory dist/);
-    assert.match(readme, /cp index\.html styles\.css main\.js dist\//);
-    assert.match(readme, /GitHub 仓库简介建议/);
-    assert.ok(statSync(fileURLToPath(import.meta.url)).isFile());
-});
-
-// Mutation fixtures prove these checks reject regressions, rather than merely reading the current page.
-const regressions = [
-    ['deployment drift', () => assertMirrored(html, deployed.replace('Windows 原生媒体库客户端', '旧文案')), /Source and deployment differ/],
-    ['broken fragment', () => assertLinks(html.replace('href="#download"', 'href="#missing"'), root), /Broken anchor/],
-    ['missing image', () => assertLinks(html.replace('src="assets/app-icon.png"', 'src="assets/missing.png"'), root), /ENOENT/],
-    ['unsafe new tab', () => assertLinks(html.replace('rel="noopener noreferrer"', 'rel="noreferrer"'), root), /Unsafe new-tab link/],
-    ['obsolete subtitle default', () => assertPlaybackCopy(html.replace('默认优先简体中文，其次匹配其他中文字幕', '默认排除繁体中文')), /默认优先简体中文/],
-    ['unverified Plex promoted to verified', () => assertSupportBoundaries(html.replace('尚未连接真实 Plex 服务器核对', '已通过真实 Plex 服务器核对')), /尚未连接真实 Plex/],
-    ['Jellyfin management overclaim', () => assertSupportBoundaries(html.replace('管理写入及内嵌网页控制台未验证', '管理写入及内嵌网页控制台全部通过')), /未验证/],
-    ['FnNas management overclaim', () => assertSupportBoundaries(html.replace('中文字幕正常。管理写入未验证', '中文字幕正常。管理写入全部通过')), /管理写入未验证/],
-    ['unbalanced markup', () => assertBalanced(html.replace('</figure>', '</div>')), /Mismatched closing tag/],
+const mutations = [
+    ['release number', () => timeless(html.replace('<title>', '<title>v1.2.3 '))],
+    ['release schema', () => metadata(html.replace('"name": "Momoka",', '"name": "Momoka", "softwareVersion": "next",'))],
+    ['invented rating', () => metadata(html.replace('"name": "Momoka",', '"name": "Momoka", "aggregateRating": {"ratingValue": 5},'))],
+    ['social description drift', () => metadata(html.replace('name="twitter:description" content="', 'name="twitter:description" content="错误描述'))],
+    ['real screenshot', () => illustrationAssets(html.replaceAll('src="assets/app-icon.png"', 'src="assets/readme/home.jpg"'), css)],
+    ['remote font', () => illustrationAssets(html, css + '\n@import url(https://fonts.example.test/font.css);')],
+    ['broken accessible label', () => references(html.replace('aria-controls="site-nav"', 'aria-controls="missing-navigation"'), root)],
 ];
-for (const [name, check, expected] of regressions) {
-    test(`rejects ${name}`, () => assert.throws(check, expected));
-}
+for (const [name, reject] of mutations) test('rejects ' + name, () => assert.throws(reject, assert.AssertionError));
