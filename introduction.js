@@ -29,7 +29,7 @@
   const descriptions = {
     library: ['收藏，各有归处', '把不同服务器的收藏放到同一个窗口。电影、剧集与音乐，按你的节奏慢慢发现。'],
     playback: ['沉浸，只需按下播放', '基于 libmpv 的播放体验，自由选择字幕与音轨。把画面调到舒服，把时间留给好故事。'],
-    organize: ['从文件，到井然有序', '添加本地目录，识别影视并补充资料。视频保持原位，让自己的收藏拥有清晰的归处。']
+    organize: ['订阅资源，追踪整理任务', '连接自己部署的 MoviePilot，搜索资源、管理订阅，并查看服务器端整理任务与历史。']
   };
   function selectTab(button, focus) {
     const selected = button.dataset.preview;

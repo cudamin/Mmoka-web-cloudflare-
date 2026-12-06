@@ -40,8 +40,9 @@ function illustrations(markup) {
     assert.match(textOf(markup), /非实际应用截图/);
     for (const [, src] of markup.matchAll(/<img\b[^>]*src="([^"]+)"/g)) assert.equal(src, 'assets/app-icon.png');
     assert.doesNotMatch(markup, /assets\/(?:readme|screenshots|posters)\//i);
-    assert.match(textOf(markup), /本地文件.*视频保持原位/);
-    assert.doesNotMatch(textOf(markup), /本地.{0,20}不在应用内播放|整理时自动移动源视频|默认删除源视频/);
+    assert.match(textOf(markup), /MoviePilot.*服务器整理/);
+    assert.match(textOf(markup), /需另行部署并配置 MoviePilot/);
+    assert.doesNotMatch(textOf(markup), /本机整理|本地媒体库|识别本地影视|本地目录|视频保持原位|TMDB API/);
 }
 
 function menuAndFaq(markup) {
@@ -89,7 +90,7 @@ const mutations = [
     ['broken tab panel relation', () => tabs(html.replace('aria-controls="scene-playback"', 'aria-controls="missing-panel"'))],
     ['multiple selected tabs', () => tabs(html.replace('aria-selected="false"', 'aria-selected="true"'))],
     ['missing example disclosure', () => illustrations(html.replaceAll('所有界面均为功能示意，不包含真实媒体数据', '真实媒体库'))],
-    ['source videos moved by default', () => illustrations(html.replaceAll('视频保持原位', '整理时自动移动源视频'))],
+    ['retired local-library claims', () => illustrations(html.replace('MoviePilot · 服务器整理', '本机整理本地媒体库'))],
     ['broken mobile menu target', () => menuAndFaq(html.replace('aria-controls="site-nav"', 'aria-controls="unknown-nav"'))],
     ['expanded FAQ by default', () => menuAndFaq(html.replace('id="faq-resources">', 'id="faq-resources" open>'))],
     ['missing deep-link listener', () => interactions(script.replace("addEventListener('hashchange'", "addEventListener('unused'"))],

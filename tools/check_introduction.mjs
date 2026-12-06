@@ -18,7 +18,7 @@ for (let index = 2; index < process.argv.length; index++) {
 }
 options.outputDir ??= join(options.root, '.preview', 'introduction');
 
-const titles = { library: '收藏，各有归处', playback: '沉浸，只需按下播放', organize: '从文件，到井然有序' };
+const titles = { library: '收藏，各有归处', playback: '沉浸，只需按下播放', organize: '订阅资源，追踪整理任务' };
 const disclosure = '所有界面均为功能示意，不包含真实媒体数据';
 const report = { pass: false, startedAt: new Date().toISOString(), root: options.root, checks: [], diagnostics: { pageErrors: [], consoleErrors: [], externalRequests: [], badResponses: [] }, layouts: [], screenshots: [] };
 const contexts = [];

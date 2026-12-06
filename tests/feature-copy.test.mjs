@@ -21,7 +21,8 @@ function clients(markup) {
     const resources = faqOf(markup, 'faq-resources');
     assert.match(resources, /媒体客户端/);
     assert.match(resources, /不提供影视资源或服务器账号/);
-    assert.match(resources, /有权访问.*媒体服务器.*本地视频/);
+    assert.match(resources, /有权访问.*媒体服务器/);
+    assert.doesNotMatch(resources, /添加本地视频|本地库/);
     assert.match(resources, /不提供网页播放/);
     const servers = faqOf(markup, 'faq-servers');
     for (const provider of ['Emby', 'Jellyfin', '飞牛影视']) assert.ok(servers.includes(provider), provider);
@@ -33,7 +34,9 @@ function clients(markup) {
 function dependencies(markup) {
     const copy = faqOf(markup, 'faq-moviepilot');
     assert.match(copy, /需要另行部署并配置 MoviePilot/);
-    assert.match(copy, /本机整理.*自备 TMDB.*识别文件/);
+    assert.match(copy, /提供搜索资源.*管理订阅.*确认下载.*查看整理任务和历史/);
+    assert.match(copy, /实际操作由服务器端执行/);
+    assert.doesNotMatch(textOf(markup), /本机整理|本地媒体库|识别本地影视|本地目录|TMDB API/);
     assert.doesNotMatch(textOf(markup), /(?:内置|免部署|无需部署).{0,12}MoviePilot|MoviePilot.{0,12}(?:无需配置|自动提供服务)/i);
 }
 
