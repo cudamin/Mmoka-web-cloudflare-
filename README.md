@@ -4,14 +4,13 @@ Windows 原生媒体库客户端的介绍与下载指引，支持 Cloudflare Pag
 
 ## 页面内容与维护
 
-- 首页为浅色纸面与绿色品牌主题，包含首屏、服务支持、功能卡片、可切换体验、下载和 FAQ。桌面、平板与手机共用响应式页面。
-- **不显示真实媒体数据。** 不连接客户端、媒体服务器或账号；应用窗口与封面由内联 SVG 和 CSS 绘制，不含真实作品、人物、观看记录或服务器信息。首页、指南分享图均使用新生成的品牌图；旧媒体截图已退役。
-- 体验区媒体库、播放、MoviePilot 资源整理三个标签支持鼠标、方向键、Home/End；手机导航支持点击、Escape 返回焦点；FAQ 使用原生 details，链接可直接展开目标。禁用 JavaScript 仍可阅读、导航、下载与展开 FAQ。
-- 首页资源为 `index.html`、`introduction.css`、`introduction.js`；指南页继续使用原有 `styles.css`、`main.js`，避免改变既有文章布局。源文件与 `dist/` 同步维护。
+- 首页采用深色影院风格和绿色品牌色。首屏直接提供两种下载方式，访客可以手动切换三幅风景插画，页面不会自动轮播。下方依次介绍服务支持、界面预览、主要功能、安装与首次使用、三篇指南和常见问题。
+- **不显示真实媒体数据。** 首页不连接客户端、媒体服务器或账号。预览用 HTML、CSS 和离线绘制的 WebP 插图展示虚构的片名、播放进度与任务状态。访客无需加载绘图工具、远程字体或统计脚本。
+- 媒体库、播放、订阅整理三个标签支持点击、方向键和 Home/End，旧链接 `#player` 可直接打开播放预览。手机导航支持 Escape 关闭并返回焦点。FAQ 使用原生 `details`，链接可直接展开对应回答。禁用 JavaScript 后，三个预览顺序展示，导航、下载和 FAQ 仍可使用。
+- 首页使用 `index.html`、`introduction.css`、`introduction.js`。三篇指南使用 `styles.css`、`main.js`，共用首页配色和分享图。源文件与 `dist/` 同步维护。
 - 功能陈述以客户端当前源码与 README 为依据：Emby / Jellyfin / 飞牛影视按服务端能力提供功能，Plex 仍为实验性，尚未完成实服验证。MoviePilot 需自行部署与配置。
 - 主树客户端已移除本机整理和关联本地媒体库功能，官网不再将其作为当前功能介绍；MoviePilot 服务器端整理需另行部署并配置。翻译默认关闭，需自备服务密钥，可能外发字幕并收费。无广告、遥测与使用统计，不表示所有功能完全离线。
 - 下载固定指向 Microsoft Store 产品页与 GitHub Releases 列表，不猜测安装包或版本；元数据不写版本或发布进度。使用 GPL-3.0-or-later，并保留第三方组件与隐私政策入口。
-- 社交图由 `tools/generate_introduction_social.mjs` 生成，使用相同品牌与原创图形。只使用系统字体，无 CDN、远程字体或页面统计脚本。
 
 ## 提交与部署
 
@@ -26,7 +25,10 @@ Momoka-site/
 ├── dist/                 # 实际部署内容：index.html、introduction.css、introduction.js、指南资源与 assets/
 ├── index.html            # 源文件
 ├── introduction.css      # 首页样式
-├── introduction.js       # 首页导航、体验标签与 FAQ
+├── introduction.js       # 首页导航、插画切换、预览标签与 FAQ
+├── emby-windows-client.html
+├── jellyfin-subtitles.html
+├── momoka-vs-jellyfin-media-player.html
 ├── styles.css            # 指南页样式
 ├── main.js
 ├── assets/
@@ -40,7 +42,7 @@ Momoka-site/
 修改源文件后，把最新文件同步到 `dist/` 再部署：
 
 ```bash
-cp index.html introduction.css introduction.js styles.css main.js dist/
+cp index.html introduction.css introduction.js styles.css main.js emby-windows-client.html jellyfin-subtitles.html momoka-vs-jellyfin-media-player.html dist/
 cp -r assets/* dist/assets/
 ```
 
@@ -64,8 +66,6 @@ py -3 -B tools/check_site_links.py --root . --live
 
 `--live` 只使用无认证的 HTTP GET 检查链接可达性，不登录、不使用 API key。404 / 410 等明确坏链接使检查失败；403、429、服务端错误或超时记为 **未核实**，不算通过。商店及社区页面可能拦截自动请求，可用 `--strict-live` 让任何未核实项也导致非零退出。无论链接是否可达，脚本都不核对已安装版本、不证明商店已上架，也不证明 Cloudflare 已部署。
 
-本地与部署文件的一致性、目录、服务支持、功能体验、下载、资源与锚点继续检查。静态测试不能替代浏览器截图与交互验证。
-
 Windows 本地预览（需要 Python）：
 
 在此仓库根目录执行：
@@ -78,16 +78,16 @@ py -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 ### 浏览器布局与交互验证
 
-使用已安装的 Playwright 与 Edge / Chromium，不需要安装包或客户端运行环境：
+浏览器检查和重新绘图使用本机已有的 Playwright 与 Edge / Chromium。按需分别执行，先将占位符替换为本机路径。
 
 ```bash
 node tools/check_introduction.mjs --playwright-module <Playwright入口路径> --browser-executable <浏览器路径>
 node tools/generate_introduction_social.mjs --playwright-module <Playwright入口路径> --browser-executable <浏览器路径>
 ```
 
-`check_introduction.mjs` 取代原首页的 `check_site_layout.mjs`。原工具只覆盖旧首页布局，已替换为同参数的新入口转发；测试不再要求退役的五主题和真实媒体截图。新流程验证实际驱动控件，覆盖 1440 / 1024 / 768 / 390 / 320 宽度、标签点击与键盘、手机菜单、FAQ、禁 JS、减少动效、下载目标和零外网请求。运行独立无头浏览器与回环服务，不操作桌面或媒体服务器，截图与 JSON 放在忽略目录 `.preview/introduction/`。
+`check_introduction.mjs` 在本机回环地址提供 `dist/`，用无头浏览器检查 1920 / 1440 / 1024 / 768 / 721 / 720 / 390 / 320 像素下的排版和图片。交互检查覆盖首屏插画循环、预览标签与键盘、手机菜单、指南往返、FAQ、禁用脚本和减少动效。工具核对下载目标并拦截外部请求，不访问媒体服务器。截图与 JSON 默认写入 `.preview/introduction/`，可用 `--output-dir` 指定其他目录。旧入口 `check_site_layout.mjs` 转发给该脚本。
 
-`generate_introduction_social.mjs` 生成 1200×630 的品牌分享图并同步源/dist，图中不包含真实媒体数据。
+`generate_introduction_social.mjs` 调用 `tools/cinema-art.mjs`，离线生成 `cinema-lake.webp`、`cinema-coast.webp`、`cinema-signal.webp` 和 1200×630 的分享图 `introduction-social.png`，同时写入 `assets/` 与 `dist/assets/`。只有更新插画或分享图时才需运行。生成后重新执行静态检查和浏览器验收。
 
 ### GitHub 仓库简介建议
 

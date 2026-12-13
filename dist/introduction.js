@@ -1,70 +1,101 @@
 (() => {
   'use strict';
-  document.documentElement.classList.add('js');
+
   const menu = document.getElementById('menu-toggle');
   const nav = document.getElementById('site-nav');
   const header = document.querySelector('.site-header');
-  function closeMenu(restoreFocus = false) {
-    menu.setAttribute('aria-expanded', 'false');
-    menu.setAttribute('aria-label', '打开导航菜单');
-    if (restoreFocus) menu.focus();
-  }
-  menu.addEventListener('click', () => {
-    const open = menu.getAttribute('aria-expanded') !== 'true';
+  const narrow = matchMedia('(max-width: 720px)');
+  const menuIsOpen = () => menu.getAttribute('aria-expanded') === 'true';
+  function setMenu(open) {
     menu.setAttribute('aria-expanded', String(open));
     menu.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+  }
+  menu.addEventListener('click', () => setMenu(!menuIsOpen()));
+  header.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || !narrow.matches) return;
+    setMenu(false);
+    document.getElementById(link.hash.slice(1))?.focus({ preventScroll: true });
   });
-  nav.addEventListener('click', event => { if (event.target.closest('a')) closeMenu(); });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') closeMenu(true);
+    if (event.key !== 'Escape' || !menuIsOpen()) return;
+    event.preventDefault();
+    setMenu(false);
+    menu.focus();
   });
   document.addEventListener('click', event => {
-    if (!header.contains(event.target) && menu.getAttribute('aria-expanded') === 'true') closeMenu();
+    if (menuIsOpen() && !header.contains(event.target)) setMenu(false);
   });
-  const media = matchMedia('(min-width: 761px)');
-  media.addEventListener('change', () => closeMenu());
-  const tabs = Array.from(document.querySelectorAll('[data-preview]'));
-  const title = document.getElementById('preview-title');
-  const caption = document.getElementById('preview-caption');
-  const descriptions = {
-    library: ['收藏，各有归处', '把不同服务器的收藏放到同一个窗口。电影、剧集与音乐，按你的节奏慢慢发现。'],
-    playback: ['沉浸，只需按下播放', '基于 libmpv 的播放体验，自由选择字幕与音轨。把画面调到舒服，把时间留给好故事。'],
-    organize: ['订阅资源，追踪整理任务', '连接自己部署的 MoviePilot，搜索资源、管理订阅，并查看服务器端整理任务与历史。']
-  };
-  function selectTab(button, focus) {
-    const selected = button.dataset.preview;
-    tabs.forEach(tab => {
-      const active = tab === button;
+  narrow.addEventListener('change', () => {
+    const focusWasInNav = nav.contains(document.activeElement);
+    setMenu(false);
+    if (narrow.matches && focusWasInNav) menu.focus();
+  });
+
+  const pictures = [...document.querySelectorAll('.hero-image')];
+  const controls = document.querySelector('.art-controls');
+  let picture = 0;
+  function showPicture(offset) {
+    picture = (picture + offset + pictures.length) % pictures.length;
+    pictures.forEach((image, i) => image.classList.toggle('is-active', i === picture));
+    controls.querySelector('.art-title').textContent = pictures[picture].dataset.title;
+    controls.querySelector('.art-count').textContent = `${picture + 1} / ${pictures.length}`;
+  }
+  const [previousPicture, nextPicture] = controls.querySelectorAll('button');
+  previousPicture.addEventListener('click', () => showPicture(-1));
+  nextPicture.addEventListener('click', () => showPicture(1));
+  showPicture(0);
+  controls.hidden = false;
+
+  const tabList = document.querySelector('.preview-tabs');
+  const scenes = [...tabList.querySelectorAll('[role="tab"]')].map(tab => ({
+    tab,
+    panel: document.getElementById(tab.getAttribute('aria-controls')),
+  }));
+  function selectScene(index, moveFocus = false) {
+    scenes.forEach(({ tab, panel }, sceneIndex) => {
+      const active = sceneIndex === index;
       tab.setAttribute('aria-selected', String(active));
       tab.tabIndex = active ? 0 : -1;
+      panel.hidden = !active;
     });
-    document.querySelectorAll('[data-scene]').forEach(scene => { scene.hidden = scene.dataset.scene !== selected; });
-    title.textContent = descriptions[selected][0];
-    caption.textContent = descriptions[selected][1];
-    if (focus) button.focus();
+    if (moveFocus) scenes[index].tab.focus();
   }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => selectTab(tab, false));
+  scenes.forEach(({ tab, panel }, index) => {
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    panel.tabIndex = 0;
+    tab.addEventListener('click', () => selectScene(index));
     tab.addEventListener('keydown', event => {
       let next;
-      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-      if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === 'ArrowRight') next = (index + 1) % scenes.length;
+      if (event.key === 'ArrowLeft') next = (index - 1 + scenes.length) % scenes.length;
       if (event.key === 'Home') next = 0;
-      if (event.key === 'End') next = tabs.length - 1;
-      if (next !== undefined) { event.preventDefault(); selectTab(tabs[next], true); }
+      if (event.key === 'End') next = scenes.length - 1;
+      if (next === undefined) return;
+      event.preventDefault();
+      selectScene(next, true);
     });
   });
+  selectScene(0);
+  tabList.hidden = false;
+
   function openFaq(hash) {
     let id;
     try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
     const item = document.getElementById(id);
-    if (item?.matches('details.faq-item')) {
-      item.open = true;
-      requestAnimationFrame(() => item.scrollIntoView({ block: 'start' }));
-    }
+    if (!item?.matches('details.faq-item')) return;
+    item.open = true;
+    requestAnimationFrame(() => item.scrollIntoView({ block: 'start' }));
   }
-  document.querySelectorAll('a[href^="#faq-"]').forEach(link => { link.addEventListener('click', () => openFaq(link.hash)); });
-  window.addEventListener('hashchange', () => openFaq(location.hash));
-  openFaq(location.hash);
-  window.__momokaReady = true;
+  function followFragment() {
+    if (location.hash === '#player') selectScene(1);
+    else openFaq(location.hash);
+  }
+  document.querySelectorAll('a[href^="#faq-"]').forEach(link => {
+    link.addEventListener('click', () => openFaq(link.hash));
+  });
+  window.addEventListener('hashchange', followFragment);
+  followFragment();
+  document.documentElement.classList.add('js');
 })();

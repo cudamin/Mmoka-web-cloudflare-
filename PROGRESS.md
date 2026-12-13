@@ -1,5 +1,14 @@
 # 网站文案与布局优化
 
+## 2026-12-13 重做 Momoka 官网与移动端布局
+
+- 官网独立工作树 `C:/Users/89400/.codex/worktrees/momoka-web-redesign/Mmoka-web-cloudflare-`，分支 `codex/momoka-web-redesign`，起点为已核对的远端 `main` 提交 `cf10740`。客户端 `0078712` 仅用于核对功能和使用说明。未修改客户端、其他工作树或 Worker，未合入 `main`、推送或部署 Cloudflare。
+- 首页改成深色影院风格，首屏提供 Microsoft Store 和 GitHub 两个下载入口。三幅原创风景由访客手动切换，媒体库、播放、订阅整理均为虚构内容的界面示意。保留服务限制、配置要求、隐私说明、首次使用步骤和 FAQ，三篇指南沿用原文，更新配色和排版。源文件与 `dist/` 同步。
+- `node tools/check_introduction.mjs --playwright-module <本机 Playwright 入口> --browser-executable <本机 Edge> --output-dir .preview/verified` 通过 26/26。320 到 1920 像素八种宽度没有横向溢出。实点插画前后切换和三种预览，核对图片解码、键盘、手机导航、指南目录往返、旧播放书签、FAQ、禁用脚本、减少动效与下载路径。页面异常、失败响应、外部请求均为零。已查看 `.preview/verified/` 下的桌面和手机整页、界面预览与指南截图，明细见 `report.json`。
+- 修复 320 像素下 Jellyfin 指南标题拆行。缩小窄屏标题字号前，独立副本运行同一检查，标题行数为 2，检查按预期退出 1，见 `.preview/guide-before-fix/checks/report.json`。修复后显示为一行，见 `.preview/verified/guide-mobile.png`。
+- `node tools/generate_introduction_social.mjs` 使用相同的 Playwright 与 Edge，在 `.preview/art-validation/` 重新生成三幅 WebP 与 1200×630 分享图，源目录和部署目录四份图像均与本次提交对应文件的 SHA-256 相同。缺少 `--root` 参数值时按预期退出 1。
+- `node --test tests/*.test.mjs` 通过 70/70，`py -3 -B tests/test_site_links.py` 通过 20/20，`py -3 -B tools/check_site_links.py --root .` 离线检查源文件、部署副本、锚点、资源及 13 个公开外链通过。`git diff --check` 通过。日志在 `.preview/` 下的 `node-verified.log`、`python-verified.log` 和 `links-verified.log`。未联网核实外链可达性，未连接媒体服务器或读取账号。
+
 ## 2026-12-05 新建不含真实媒体数据的介绍网站
 
 - 官网工作树：C:/Users/89400/.codex/worktrees/momoka-introduction-site/Momoka-site，分支 codex/momoka-introduction-site，基线 7b1695c。客户端仅作为当前功能依据，未修改客户端跟踪文件，未运行应用、读取账号或连接媒体服务器。

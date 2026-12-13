@@ -62,7 +62,11 @@ function license(markup) {
 function downloads(markup) {
     const links = [...markup.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/gi)].map(([, href]) => href.replaceAll('&amp;', '&'));
     const store = links.filter(href => href.startsWith('https://apps.microsoft.com/'));
-    assert.ok(store.length >= 1, 'Store available');
+    for (const area of ['hero-actions', 'download-actions']) {
+        const block = markup.match(new RegExp('<div class="' + area + '">([\\s\\S]*?)</div>'))?.[1];
+        assert.ok(block?.includes('https://apps.microsoft.com/detail/9NQJL7K0H8X0'), area + ': Store');
+        assert.ok(block?.includes('href="https://github.com/cudamin/Momoka/releases"'), area + ': Releases');
+    }
     for (const href of store) assert.equal(new URL(href).pathname.toLowerCase(), '/detail/9nqjl7k0h8x0');
     assert.ok(links.includes('https://github.com/cudamin/Momoka/releases'), 'Stable Releases destination');
     assert.doesNotMatch(markup, /releases\/(?:download|tag)\//);
@@ -87,6 +91,7 @@ const mutations = [
     ['translation without own key', '启用需自备密钥', '启用无需密钥', privacy],
     ['overbroad license', '自身代码采用 GPL-3.0-or-later', '所有组件采用 MIT 许可', license],
     ['wrong Store product', '9NQJL7K0H8X0', 'INVALID_PRODUCT', downloads],
+    ['missing hero downloads', 'class="hero-actions"', 'class="other-actions"', downloads],
 ];
 for (const [name, before, after, validate] of mutations) test('rejects ' + name, () => {
     assert.ok(html.includes(before), 'Mutation anchor must be present: ' + before);
